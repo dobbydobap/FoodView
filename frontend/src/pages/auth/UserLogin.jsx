@@ -25,10 +25,6 @@ const UserLogin = () => {
       alert("Login failed. Please check your credentials.");
     }
 
-    console.log(response.data);
-
-    navigate("/"); // Redirect to home after login
-
   };
 
   return (
