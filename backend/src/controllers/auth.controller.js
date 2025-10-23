@@ -63,43 +63,63 @@ async function registerUser(req, res) {
 
 async function loginUser(req, res) {
     try {
+        console.log('=== Login Request Start ===');
+        console.log('Request body:', req.body);
+        
         const { email, password } = req.body;
 
         if (!email || !password) {
+            console.log('Missing credentials:', { email: !!email, password: !!password });
             return res.status(400).json({
                 message: "Email and password are required"
             });
         }
 
+        console.log('Looking up user with email:', email);
         const user = await userModel.findOne({ email });
 
         if (!user) {
+            console.log('User not found with email:', email);
             return res.status(400).json({
                 message: "Invalid email or password"
             });
         }
 
+        console.log('User found, verifying password');
         const isPasswordValid = await bcrypt.compare(password, user.password);
 
         if (!isPasswordValid) {
+            console.log('Invalid password for user:', email);
             return res.status(400).json({
                 message: "Invalid email or password"
             });
         }
 
+        if (!process.env.JWT_SECRET) {
+            console.error('JWT_SECRET is not set in environment variables');
+            return res.status(500).json({
+                message: "Server configuration error"
+            });
+        }
+
+        console.log('Creating JWT token');
         const token = jwt.sign({
             id: user._id,
+            type: 'user'  // Add user type to distinguish from food partners
         }, process.env.JWT_SECRET);
 
-        // Set cookie with proper options for cross-origin
-        res.cookie("token", token, {
+        const cookieOptions = {
             httpOnly: true,
-            secure: true, // Required for HTTPS
-            sameSite: 'none', // Required for cross-origin
-            maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+            secure: true,
+            sameSite: 'none',
+            maxAge: 7 * 24 * 60 * 60 * 1000,
             path: '/'
-        });
+        };
 
+        console.log('Setting cookie with options:', cookieOptions);
+        res.cookie("token", token, cookieOptions);
+
+        console.log('Login successful for user:', email);
         res.status(200).json({
             message: "User logged in successfully",
             user: {
@@ -110,9 +130,17 @@ async function loginUser(req, res) {
         });
     } catch (error) {
         console.error('Login error:', error);
+        // Send a more specific error message based on the error type
+        let errorMessage = "An unexpected error occurred during login";
+        if (error.name === 'JsonWebTokenError') {
+            errorMessage = "Error creating authentication token";
+        } else if (error.name === 'MongoError') {
+            errorMessage = "Database error during login";
+        }
+        
         res.status(500).json({
-            message: "Error during login",
-            error: error.message
+            message: errorMessage,
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
         });
     }
 }

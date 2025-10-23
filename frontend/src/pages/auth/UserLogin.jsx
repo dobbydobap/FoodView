@@ -18,11 +18,15 @@ const UserLogin = () => {
         email,
         password
       });
-      console.log(response.data);
+      console.log('Login successful:', response.data);
       navigate("/"); // Redirect to home after login
     } catch (error) {
       console.error("Login error:", error);
-      alert("Login failed. Please check your credentials.");
+      const errorMessage = error.response?.data?.message || 
+                         error.response?.data?.error ||
+                         error.message ||
+                         "Login failed. Please check your credentials.";
+      alert(errorMessage);
     }
 
   };
