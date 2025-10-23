@@ -62,41 +62,59 @@ async function registerUser(req, res) {
 }
 
 async function loginUser(req, res) {
+    try {
+        const { email, password } = req.body;
 
-    const { email, password } = req.body;
-
-    const user = await userModel.findOne({
-        email
-    })
-
-    if (!user) {
-        return res.status(400).json({
-            message: "Invalid email or password"
-        })
-    }
-
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-
-    if (!isPasswordValid) {
-        return res.status(400).json({
-            message: "Invalid email or password"
-        })
-    }
-
-    const token = jwt.sign({
-        id: user._id,
-    }, process.env.JWT_SECRET)
-
-    res.cookie("token", token)
-
-    res.status(200).json({
-        message: "User logged in successfully",
-        user: {
-            _id: user._id,
-            email: user.email,
-            fullName: user.fullName
+        if (!email || !password) {
+            return res.status(400).json({
+                message: "Email and password are required"
+            });
         }
-    })
+
+        const user = await userModel.findOne({ email });
+
+        if (!user) {
+            return res.status(400).json({
+                message: "Invalid email or password"
+            });
+        }
+
+        const isPasswordValid = await bcrypt.compare(password, user.password);
+
+        if (!isPasswordValid) {
+            return res.status(400).json({
+                message: "Invalid email or password"
+            });
+        }
+
+        const token = jwt.sign({
+            id: user._id,
+        }, process.env.JWT_SECRET);
+
+        // Set cookie with proper options for cross-origin
+        res.cookie("token", token, {
+            httpOnly: true,
+            secure: true, // Required for HTTPS
+            sameSite: 'none', // Required for cross-origin
+            maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+            path: '/'
+        });
+
+        res.status(200).json({
+            message: "User logged in successfully",
+            user: {
+                _id: user._id,
+                email: user.email,
+                fullName: user.fullName
+            }
+        });
+    } catch (error) {
+        console.error('Login error:', error);
+        res.status(500).json({
+            message: "Error during login",
+            error: error.message
+        });
+    }
 }
 
 function logoutUser(req, res) {

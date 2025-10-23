@@ -45,7 +45,10 @@ async function authFoodPartnerMiddleware(req, res, next) {
 }
 
 async function authUserMiddleware(req, res, next) {
-
+    console.log('=== User Auth Middleware Start ===');
+    console.log('Cookies received:', req.cookies);
+    console.log('Headers:', req.headers);
+    
     const token = req.cookies.token;
 
     if (!token) {

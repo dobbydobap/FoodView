@@ -10,9 +10,11 @@ const app = express();
 app.use(cors({
     origin: [
         "http://localhost:5173",
-        "https://food-view-theta.vercel.app"
+        "https://food-view-theta.vercel.app",
+        "https://foodview-8imv.onrender.com"
     ],
-    credentials: true
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
 }));
 app.use(cookieParser());
 app.use(express.json());
